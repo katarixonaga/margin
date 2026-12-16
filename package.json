@@ -1,0 +1,1 @@
+{"name":"margin-study","private":true,"type":"module","scripts":{"test":"node --test tests/*.test.mjs","leakcheck":"node tools/leakcheck.mjs","validate":"node tools/validate-pack.mjs"}}

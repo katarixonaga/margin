@@ -1,0 +1,3 @@
+#!/bin/sh
+# Blocks a commit that contains text from a private content pack (needs MARGIN_PACKS_DIR).
+npm run --silent leakcheck

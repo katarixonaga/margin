@@ -1,0 +1,10 @@
+.claude/
+node_modules/
+*.log
+*backup*.json
+/packs/
+*.pack.json
+!demo/demo.pack.json
+/raw/
+/data/
+*.pdf

@@ -1,0 +1,267 @@
+{
+  "format": "margin-pack",
+  "formatVersion": 1,
+  "packId": "DEMO101",
+  "packVersion": 1,
+  "generatedAt": "2026-12-16",
+  "course": {
+    "code": "DEMO101",
+    "title": "Lighthouse Keeping Basics",
+    "risk": "low",
+    "estHours": 3,
+    "demo": true,
+    "examProfile": {
+      "minutes": 25,
+      "parts": [
+        { "kind": "mcq", "count": 6, "points": 3 },
+        { "kind": "open", "count": 1, "points": 6 },
+        { "kind": "open", "count": 1, "points": 8 }
+      ]
+    },
+    "unitCost": { "card": 1.5, "mcq": 2, "open": 12, "gen": 4 }
+  },
+  "units": [
+    {
+      "id": "u1", "n": 1, "title": "Lamps and lenses", "weight": 1,
+      "notes": [
+        { "id": "u1.n1", "title": "Why a lens at all", "md": "A bare flame spreads light in every direction, so most of it is lost to the sky and the ground. A **lens** bends that light into a narrow horizontal beam that reaches far out to sea.\n\nThis invented course uses three made-up lens sizes: **grand**, **middle** and **small**. Grand lenses serve coastal lights, small ones serve harbour entrances.", "spoilerFor": null },
+        { "id": "u1.n2", "title": "Lamp care", "md": "The keeper's daily round has three parts, remembered as **W-T-L**:\n\n1. **Wipe** the lens with a soft cloth.\n2. **Trim** the wick so the flame burns clean.\n3. **Log** the hours the lamp burned.\n\nSoot on the lens is the most common cause of a weak beam.", "spoilerFor": null }
+      ]
+    },
+    {
+      "id": "u2", "n": 2, "title": "Fog signals", "weight": 1,
+      "notes": [
+        { "id": "u2.n1", "title": "Bell and horn", "md": "When fog hides the beam, sound takes over. A **fog bell** is struck mechanically and carries only a short distance. A **fog horn** is driven by compressed air and carries much further.\n\nIn this course, harbours use bells and open coasts use horns.", "spoilerFor": null },
+        { "id": "u2.n2", "title": "Practice paper answers", "md": "Model answers for the practice paper live here. They stay hidden until you have sat that mock.", "spoilerFor": "mock-official" }
+      ]
+    },
+    {
+      "id": "u3", "n": 3, "title": "Light characters", "weight": 1,
+      "notes": [
+        { "id": "u3.n1", "title": "Period and character", "md": "Every light has a **character**: its pattern of flashes. The **period** is the time in seconds from the start of one pattern to the start of the next.\n\nFlashes per hour = 3600 / period. A light with a 20 second period shows 180 flashes per hour.", "spoilerFor": null }
+      ]
+    }
+  ],
+  "items": [
+    { "id": "DEMO101:u1:card:why-lens", "kind": "card", "unit": "u1", "concept": "why-lens", "pool": "drill", "rev": 1,
+      "front": "What does the lens do to the light of the lamp?",
+      "back": "It bends the light into a narrow horizontal beam that reaches far out to sea.",
+      "src": [{ "doc": "handbook", "ref": "unit 1, why a lens" }] },
+    { "id": "DEMO101:u1:card:lens-sizes", "kind": "card", "unit": "u1", "concept": "lens-sizes", "pool": "drill", "rev": 1,
+      "front": "Name the three lens sizes of this course, largest first.",
+      "back": "Grand, middle, small.",
+      "points": ["grand", "middle", "small"],
+      "mnemonic": "G-M-S, big to small",
+      "src": [{ "doc": "handbook", "ref": "unit 1, why a lens" }] },
+    { "id": "DEMO101:u1:card:daily-round", "kind": "card", "unit": "u1", "concept": "daily-round", "pool": "drill", "rev": 1,
+      "front": "List the keeper's daily round.",
+      "back": "Wipe the lens, trim the wick, log the hours.",
+      "points": ["wipe the lens", "trim the wick", "log the hours"],
+      "mnemonic": "W-T-L",
+      "src": [{ "doc": "handbook", "ref": "unit 1, lamp care" }] },
+    { "id": "DEMO101:u1:mcq:lens-sizes:m1", "kind": "mcq", "unit": "u1", "concept": "lens-sizes", "pool": "drill", "rev": 1,
+      "stem": "Which lens size serves a harbour entrance?",
+      "options": [
+        { "id": "a", "text": "Small", "correct": true },
+        { "id": "b", "text": "Grand", "why": "Opposite claim: grand lenses serve coastal lights." },
+        { "id": "c", "text": "Tidal", "why": "Invented term: there is no tidal lens size." },
+        { "id": "d", "text": "Bell", "why": "Category mix: a bell is a fog signal, not a lens." }
+      ],
+      "explain": "Small lenses serve harbour entrances (unit 1, lens sizes).",
+      "src": [{ "doc": "handbook", "ref": "unit 1, why a lens" }] },
+    { "id": "DEMO101:u1:mcq:soot:m1", "kind": "mcq", "unit": "u1", "concept": "daily-round", "pool": "drill", "rev": 1,
+      "stem": "What is the most common cause of a weak beam?",
+      "options": [
+        { "id": "a", "text": "A long wick", "why": "Neighbour term: trimming the wick keeps the flame clean, but soot is named as the main cause." },
+        { "id": "b", "text": "Soot on the lens", "correct": true },
+        { "id": "c", "text": "A missing log entry", "why": "Category mix: the log records hours, it does not change the beam." },
+        { "id": "d", "text": "Fog over the sea", "why": "Wrong cause: fog hides the beam from ships, the beam itself stays strong." }
+      ],
+      "explain": "Soot on the lens is the most common cause of a weak beam (unit 1, lamp care).",
+      "src": [{ "doc": "handbook", "ref": "unit 1, lamp care" }] },
+    { "id": "DEMO101:u1:mcq:round-not:m1", "kind": "mcq", "unit": "u1", "concept": "daily-round", "pool": "drill", "rev": 1,
+      "stem": "Which task is NOT part of the keeper's daily round?",
+      "options": [
+        { "id": "a", "text": "Wipe the lens", "why": "Inverted stem: wiping is the W of W-T-L." },
+        { "id": "b", "text": "Trim the wick", "why": "Inverted stem: trimming is the T of W-T-L." },
+        { "id": "c", "text": "Paint the tower", "correct": true },
+        { "id": "d", "text": "Log the hours", "why": "Inverted stem: logging is the L of W-T-L." }
+      ],
+      "explain": "The daily round is wipe, trim, log (unit 1, lamp care).",
+      "src": [{ "doc": "handbook", "ref": "unit 1, lamp care" }] },
+    { "id": "DEMO101:u1:mcq:why-lens:m1", "kind": "mcq", "unit": "u1", "concept": "why-lens", "pool": "reserve", "rev": 1,
+      "stem": "Why does a lighthouse use a lens?",
+      "options": [
+        { "id": "a", "text": "To make the flame hotter", "why": "Wrong effect: a lens shapes light, it does not heat the flame." },
+        { "id": "b", "text": "To change the colour of the light", "why": "Wrong effect: colour comes from filters, not from the lens shape." },
+        { "id": "c", "text": "To protect the lamp from rain", "why": "Category mix: that is the job of the lantern glass." },
+        { "id": "d", "text": "To bend light into a far-reaching beam", "correct": true }
+      ],
+      "explain": "The lens bends light into a narrow beam (unit 1, why a lens).",
+      "src": [{ "doc": "handbook", "ref": "unit 1, why a lens" }] },
+    { "id": "DEMO101:u1:open:daily-round:o1", "kind": "open", "unit": "u1", "concept": "daily-round", "pool": "drill", "rev": 1,
+      "points": 6, "answerFormat": "text",
+      "stem": "Name and describe the three parts of the keeper's daily round.",
+      "model": "1. Wipe: clean the lens with a soft cloth, because soot weakens the beam.\n2. Trim: cut the wick so the flame burns clean.\n3. Log: record the hours the lamp burned.",
+      "rubric": [
+        { "id": "r1", "text": "Wipe the lens, with its reason", "pts": 2, "keywords": ["wipe", "lens", "soot"] },
+        { "id": "r2", "text": "Trim the wick, with its reason", "pts": 2, "keywords": ["trim", "wick", "flame"] },
+        { "id": "r3", "text": "Log the hours", "pts": 2, "keywords": ["log", "hours", "record"] }
+      ],
+      "src": [{ "doc": "handbook", "ref": "unit 1, lamp care" }] },
+    { "id": "DEMO101:u2:card:bell-vs-horn", "kind": "card", "unit": "u2", "concept": "bell-vs-horn", "pool": "drill", "rev": 1,
+      "front": "Fog bell versus fog horn: how does each work and how far does it carry?",
+      "back": "Bell: struck mechanically, short range. Horn: compressed air, long range.",
+      "points": ["bell: struck, short range", "horn: compressed air, long range"],
+      "src": [{ "doc": "handbook", "ref": "unit 2, bell and horn" }] },
+    { "id": "DEMO101:u2:card:where-used", "kind": "card", "unit": "u2", "concept": "where-used", "pool": "drill", "rev": 1,
+      "front": "Where are bells used and where are horns used?",
+      "back": "Bells in harbours, horns on open coasts.",
+      "src": [{ "doc": "handbook", "ref": "unit 2, bell and horn" }] },
+    { "id": "DEMO101:u2:card:why-sound", "kind": "card", "unit": "u2", "concept": "why-sound", "pool": "drill", "rev": 1,
+      "front": "Why does a light station need a sound signal at all?",
+      "back": "Fog hides the beam, so sound takes over.",
+      "src": [{ "doc": "handbook", "ref": "unit 2, bell and horn" }] },
+    { "id": "DEMO101:u2:mcq:horn-power:m1", "kind": "mcq", "unit": "u2", "concept": "bell-vs-horn", "pool": "drill", "rev": 1,
+      "stem": "What drives a fog horn?",
+      "options": [
+        { "id": "a", "text": "A mechanical hammer", "why": "Neighbour term: a hammer strikes the fog bell." },
+        { "id": "b", "text": "Compressed air", "correct": true },
+        { "id": "c", "text": "The lamp's flame", "why": "Category mix: the flame is the light source." },
+        { "id": "d", "text": "Wind on the tower", "why": "Invented cause: the horn does not rely on wind." }
+      ],
+      "explain": "A fog horn is driven by compressed air (unit 2, bell and horn).",
+      "src": [{ "doc": "handbook", "ref": "unit 2, bell and horn" }] },
+    { "id": "DEMO101:u2:mcq:range:m1", "kind": "mcq", "unit": "u2", "concept": "bell-vs-horn", "pool": "drill", "rev": 1,
+      "stem": "Which statement about range is correct?",
+      "options": [
+        { "id": "a", "text": "Bells carry further than horns", "why": "Opposite claim: horns carry further." },
+        { "id": "b", "text": "Both carry the same distance", "why": "Wrong: the two differ clearly in range." },
+        { "id": "c", "text": "Horns carry further than bells", "correct": true },
+        { "id": "d", "text": "Range depends only on the lens", "why": "Category mix: lenses affect light, not sound." }
+      ],
+      "explain": "A horn carries much further than a bell (unit 2, bell and horn).",
+      "src": [{ "doc": "handbook", "ref": "unit 2, bell and horn" }] },
+    { "id": "DEMO101:u2:mcq:where:m1", "kind": "mcq", "unit": "u2", "concept": "where-used", "pool": "drill", "rev": 1,
+      "stem": "Where does this course place fog bells?",
+      "options": [
+        { "id": "a", "text": "On open coasts", "why": "Opposite claim: open coasts use horns." },
+        { "id": "b", "text": "On ships only", "why": "Invented: the course covers shore stations." },
+        { "id": "c", "text": "Inside the lantern room", "why": "Category mix: that is where the lamp sits." },
+        { "id": "d", "text": "In harbours", "correct": true }
+      ],
+      "explain": "Harbours use bells (unit 2, bell and horn).",
+      "src": [{ "doc": "handbook", "ref": "unit 2, bell and horn" }] },
+    { "id": "DEMO101:u2:mcq:why-sound:m1", "kind": "mcq", "unit": "u2", "concept": "why-sound", "pool": "reserve", "rev": 1,
+      "stem": "When does the sound signal take over from the light?",
+      "options": [
+        { "id": "a", "text": "At sunrise", "why": "Invented trigger: daylight is not the reason." },
+        { "id": "b", "text": "When fog hides the beam", "correct": true },
+        { "id": "c", "text": "When the lens is wiped", "why": "Category mix: wiping is lamp care." },
+        { "id": "d", "text": "When a ship sounds its horn", "why": "Wrong trigger: the station signals because of fog." }
+      ],
+      "explain": "Fog hides the beam, so sound takes over (unit 2, bell and horn).",
+      "src": [{ "doc": "handbook", "ref": "unit 2, bell and horn" }] },
+    { "id": "DEMO101:u2:open:fog-signal:o1", "kind": "open", "unit": "u2", "concept": "bell-vs-horn", "pool": "drill", "rev": 1,
+      "points": 8, "answerFormat": "text",
+      "stem": "Explain the difference between a fog bell and a fog horn and give one example of where each is used.",
+      "model": "1. A fog bell is struck mechanically and carries a short distance.\n2. A fog horn is driven by compressed air and carries much further.\n3. So the horn suits long distances, whereas the bell suits short ones.\n4. Example: a harbour entrance uses a bell, an open coast uses a horn.",
+      "rubric": [
+        { "id": "r1", "text": "Bell: struck, short range", "pts": 2, "keywords": ["bell", "struck", "short"] },
+        { "id": "r2", "text": "Horn: compressed air, long range", "pts": 2, "keywords": ["horn", "air", "long"] },
+        { "id": "r3", "text": "States the difference explicitly", "pts": 2, "keywords": ["whereas", "difference", "unlike", "further"] },
+        { "id": "r4", "text": "One concrete example for each", "pts": 2, "keywords": ["harbour", "coast", "example"] }
+      ],
+      "src": [{ "doc": "handbook", "ref": "unit 2, bell and horn" }] },
+    { "id": "DEMO101:u3:card:character", "kind": "card", "unit": "u3", "concept": "character", "pool": "drill", "rev": 1,
+      "front": "What is the character of a light?",
+      "back": "Its pattern of flashes.",
+      "src": [{ "doc": "handbook", "ref": "unit 3, period and character" }] },
+    { "id": "DEMO101:u3:card:period", "kind": "card", "unit": "u3", "concept": "period", "pool": "drill", "rev": 1,
+      "front": "Define the period of a light.",
+      "back": "The time in seconds from the start of one flash pattern to the start of the next.",
+      "src": [{ "doc": "handbook", "ref": "unit 3, period and character" }] },
+    { "id": "DEMO101:u3:card:formula", "kind": "card", "unit": "u3", "concept": "flashes-formula", "pool": "drill", "rev": 1,
+      "front": "Flashes per hour from the period?",
+      "back": "`flashes = 3600 / period`",
+      "src": [{ "doc": "handbook", "ref": "unit 3, period and character" }] },
+    { "id": "DEMO101:u3:mcq:formula:m1", "kind": "mcq", "unit": "u3", "concept": "flashes-formula", "pool": "drill", "rev": 1,
+      "stem": "A light has a period of 20 seconds. How many flashes per hour?",
+      "options": [
+        { "id": "a", "text": "120", "why": "Calculation slip: 3600 / 30, not / 20." },
+        { "id": "b", "text": "72", "why": "Calculation slip: 3600 / 50." },
+        { "id": "c", "text": "180", "correct": true },
+        { "id": "d", "text": "20", "why": "Confuses the period with the answer." }
+      ],
+      "explain": "3600 / 20 = 180 (unit 3, period and character).",
+      "src": [{ "doc": "handbook", "ref": "unit 3, period and character" }] },
+    { "id": "DEMO101:u3:mcq:character:m1", "kind": "mcq", "unit": "u3", "concept": "character", "pool": "drill", "rev": 1,
+      "stem": "The pattern of flashes of a light is called its ...",
+      "options": [
+        { "id": "a", "text": "character", "correct": true },
+        { "id": "b", "text": "period", "why": "Neighbour term: the period is the time of one pattern." },
+        { "id": "c", "text": "order", "why": "Invented term in this course." },
+        { "id": "d", "text": "range", "why": "Category mix: range is a distance." }
+      ],
+      "explain": "The character is the pattern of flashes (unit 3, period and character).",
+      "src": [{ "doc": "handbook", "ref": "unit 3, period and character" }] },
+    { "id": "DEMO101:u3:mcq:period:m1", "kind": "mcq", "unit": "u3", "concept": "period", "pool": "drill", "rev": 1,
+      "stem": "The period is measured ...",
+      "options": [
+        { "id": "a", "text": "from the end of one flash to the start of the next", "why": "Neighbour definition: that is the dark gap, not the period." },
+        { "id": "b", "text": "in flashes per hour", "why": "Category mix: flashes per hour is a rate derived from the period." },
+        { "id": "c", "text": "in nautical miles", "why": "Category mix: that is a distance." },
+        { "id": "d", "text": "from the start of one pattern to the start of the next", "correct": true }
+      ],
+      "explain": "Start to start of the pattern (unit 3, period and character).",
+      "src": [{ "doc": "handbook", "ref": "unit 3, period and character" }] },
+    { "id": "DEMO101:u3:gen:signal-period", "kind": "gen", "unit": "u3", "concept": "flashes-formula", "pool": "drill", "rev": 1,
+      "points": 3, "generator": "demo.signalPeriod", "params": { "min": 20, "max": 400 }, "core": true,
+      "src": [{ "doc": "handbook", "ref": "unit 3, period and character" }] },
+    { "id": "DEMO101:u3:open:period:o1", "kind": "open", "unit": "u3", "concept": "period", "pool": "reserve", "rev": 1,
+      "points": 6, "answerFormat": "text",
+      "stem": "Describe the period of a light using an example.",
+      "model": "1. The period is the time from the start of one flash pattern to the start of the next.\n2. Example: a light that repeats its pattern every 20 seconds has a period of 20 seconds.\n3. It then shows 3600 / 20 = 180 flashes per hour.",
+      "rubric": [
+        { "id": "r1", "text": "Correct definition, start to start", "pts": 2, "keywords": ["start", "pattern", "next"] },
+        { "id": "r2", "text": "A concrete example with a number", "pts": 2, "keywords": ["example", "seconds"] },
+        { "id": "r3", "text": "Links period to flashes per hour", "pts": 2, "keywords": ["3600", "per hour", "flashes"] }
+      ],
+      "src": [{ "doc": "handbook", "ref": "unit 3, period and character" }] },
+    { "id": "DEMO101:u1:mcq:official:p1", "kind": "mcq", "unit": "u1", "concept": "lens-sizes", "pool": "official", "rev": 1,
+      "stem": "Practice paper: which lens size is used for coastal lights?",
+      "options": [
+        { "id": "a", "text": "Small", "why": "Small lenses serve harbour entrances." },
+        { "id": "b", "text": "Middle", "why": "Not named for coastal lights in this course." },
+        { "id": "c", "text": "Grand", "correct": true },
+        { "id": "d", "text": "Harbour", "why": "Category mix: harbour is a place, not a size." }
+      ],
+      "explain": "Grand lenses serve coastal lights (unit 1).",
+      "src": [{ "doc": "exam", "ref": "question 1" }] },
+    { "id": "DEMO101:u2:mcq:official:p2", "kind": "mcq", "unit": "u2", "concept": "bell-vs-horn", "pool": "official", "rev": 1,
+      "stem": "Practice paper: a fog bell is ...",
+      "options": [
+        { "id": "a", "text": "struck mechanically", "correct": true },
+        { "id": "b", "text": "driven by compressed air", "why": "That is the horn." },
+        { "id": "c", "text": "a type of lens", "why": "Category mix." },
+        { "id": "d", "text": "only used on open coasts", "why": "Opposite claim: bells serve harbours." }
+      ],
+      "explain": "The bell is struck mechanically (unit 2).",
+      "src": [{ "doc": "exam", "ref": "question 2" }] },
+    { "id": "DEMO101:u3:open:official:p3", "kind": "open", "unit": "u3", "concept": "character", "pool": "official", "rev": 1,
+      "points": 8, "answerFormat": "text",
+      "stem": "Practice paper: explain the difference between the character and the period of a light.",
+      "model": "1. Character: the pattern of flashes.\n2. Period: the time from the start of one pattern to the start of the next.\n3. The character says what the pattern looks like, whereas the period says how long it takes.\n4. Example: three flashes every 20 seconds.",
+      "rubric": [
+        { "id": "r1", "text": "Character defined", "pts": 2, "keywords": ["pattern", "flashes"] },
+        { "id": "r2", "text": "Period defined", "pts": 2, "keywords": ["time", "start"] },
+        { "id": "r3", "text": "Difference stated", "pts": 2, "keywords": ["whereas", "difference", "unlike"] },
+        { "id": "r4", "text": "Example", "pts": 2, "keywords": ["example", "seconds"] }
+      ],
+      "src": [{ "doc": "solution", "ref": "question 3" }] }
+  ],
+  "mocks": [
+    { "id": "mock-official", "title": "Practice paper", "source": "official",
+      "itemIds": ["DEMO101:u1:mcq:official:p1", "DEMO101:u2:mcq:official:p2", "DEMO101:u3:open:official:p3"] }
+  ]
+}
