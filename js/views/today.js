@@ -6,6 +6,8 @@ import { replanOptions } from '../core/plan.js';
 import { fmtDate, plural, round } from '../core/util.js';
 import * as A from '../actions.js';
 import * as db from '../core/db.js';
+import { computeGame } from '../core/game.js';
+import { bar } from '../ui.js';
 
 const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const STATUS_WORD = { done: 'done', part: 'part', missed: 'missed', rest: 'rest', paused: 'paused', today: 'today', future: '', grace: 'before start', extra: 'extra' };
@@ -56,13 +58,13 @@ export function render(c) {
     const q = open.planned?.queue?.length || 0;
     const a = (open.answers || []).filter(x => x.mode !== 'relearn').length;
     block = `<h2>Today, ${planMin} min</h2><p class="meta">${doneMin} of ${planMin} min done. ${a} of ${q} steps in this block.</p>
-      <button class="btn primary block" id="continue">${icon('play')} Continue</button>`;
+      <button class="btn primary block big" id="continue">${icon('play')} Continue</button>`;
   } else {
     const lines = preview ? blockLines(c, preview) : [];
     block = `<h2>Today, ${planMin} min</h2>
       ${doneMin ? `<p class="meta">${doneMin} of ${planMin} min done.</p>` : ''}
       ${lines.length ? `<ul class="list small" style="margin:8px 0 14px">${lines.map(l => `<li style="padding:6px 0">${l}</li>`).join('')}</ul>` : '<p class="meta">Nothing due and no new material left. Extra practice or a mock is the next step.</p>'}
-      ${lines.length ? `<button class="btn primary block" id="start">${icon('play')} Start</button>` : `<button class="btn block" id="extra">Extra practice</button>`}
+      ${lines.length ? `<button class="btn primary block big" id="start">${icon('play')} Start ${Math.max(10, planMin - doneMin)} minutes</button>` : `<button class="btn block" id="extra">Extra practice</button>`}
       <button class="link" id="mini">Only 5 minutes</button>`;
   }
 
@@ -73,15 +75,20 @@ export function render(c) {
   if (leeches) rows.push(`<li class="row between"><span class="grow">${plural(leeches, 'item')} left rotation after repeated misses.</span><a class="btn sm ghost" href="#/more/errors">Fix</a></li>`);
   if (c.sync.status === 'error') rows.push(`<li class="row between"><span class="grow bad">Sync problem: ${esc(c.sync.error || '')}</span><a class="btn sm ghost" href="#/more">Open</a></li>`);
 
-  const week = p.week.map((d, i) => `<div class="d ${d.status}${d.date === c.today ? ' today' : ''}" title="${esc(d.date)}"><b>${WD[i]}</b>${d.planned > 0 || d.minutes > 0 ? Math.round(d.minutes) : '-'}<br><span class="tiny">${STATUS_WORD[d.status] ?? ''}</span></div>`).join('');
+  const week = p.week.map((d, i) => `<div class="d ${d.status}${d.date === c.today ? ' today' : ''}" title="${esc(d.date)}: ${STATUS_WORD[d.status] || 'planned'}"><b>${WD[i]}</b><span class="dot"></span><span class="tiny">${d.minutes > 0 ? `${Math.round(d.minutes)}m` : d.planned > 0 ? `${Math.round(d.planned)}m` : ''}</span></div>`).join('');
+  const g = computeGame(c.state, c.pauses);
+  const monday = new Date(c.today + 'T12:00:00').getDay() === 1 && !doneMin;
+  const top = `<div class="row between" style="margin-bottom:14px"><a class="lvl" href="#/stats"><b>${g.level.level}</b><span>${esc(g.level.title)}</span>${bar(g.level.progress)}</a>${g.chain ? `<span class="chip hl">${icon('check')} ${plural(g.chain, 'day')} in a row</span>` : ''}</div>`;
 
-  return `<div class="ruled">
+  const m = Math.round(p.margin);
+  return `${top}<div class="ruled">
     <div class="margin-head">
-      <div class="big ${p.margin < 0 ? 'bad' : ''}">Margin ${marginWord(p.margin)}</div>
+      ${monday ? '<div class="small hl" style="margin-bottom:6px">New week, fresh page.</div>' : ''}
+      <div class="big ${p.margin < 0 ? 'bad' : ''}">${Math.abs(m)}<small> ${Math.abs(m) === 1 ? 'day' : 'days'} ${m < 0 ? 'short' : 'of margin'}</small></div>
       <div class="meta small">Study days you can still lose before ${fmtDate(p.deadline, { day: 'numeric', month: 'short', year: 'numeric' })}${p.unusedPauseWeeks ? `, with ${plural(p.unusedPauseWeeks, 'pause week')} held back` : ''}.</div>
     </div>
     ${examTicks(c)}
-    <div class="card">${block}</div>
+    <div class="card hero">${block}</div>
     <div class="card">
       <div class="row between"><h3>This week</h3><span class="small meta">${Math.round(p.weekMinutes)} of ${Math.round(p.weekPlanned)} min</span></div>
       <div class="week">${week}</div>

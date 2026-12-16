@@ -61,6 +61,7 @@ export function render(c, args) {
       <div id="imp">${lastImport}</div>
       ${c.state.flags.length ? `<button class="btn sm" id="flags" style="margin-top:10px">${icon('download')} Export ${c.state.flags.length} report(s)</button>` : ''}</div>
     ${args[0] === 'errors' ? '' : errorsCard}
+    <div class="card"><h3>Feel</h3><label class="check"><input type="checkbox" id="haptics" ${localStorage.getItem('margin.haptics') === 'off' ? '' : 'checked'}><span>Short vibration on answers<br><span class="small dim">Android only. iPhones and desktop browsers ignore it.</span></span></label></div>
     <div class="card"><h3>Reminders</h3><p class="small meta">The calendar file is the reliable reminder. In-app notifications are best effort: the phone decides if and when they run.</p>
       <div class="row wrap"><button class="btn sm" id="ics">${icon('calendar')} Calendar file</button>${'Notification' in window ? `<button class="btn sm ghost" id="notif">Notifications: ${esc(Notification.permission)}</button>` : ''}</div></div>
     ${syncCard()}
@@ -111,6 +112,7 @@ export function mount(root, c) {
       });
     });
   }));
+  root.querySelector('#haptics')?.addEventListener('change', (ev) => { localStorage.setItem('margin.haptics', ev.target.checked ? 'on' : 'off'); if (ev.target.checked && navigator.vibrate) navigator.vibrate(12); });
   root.querySelector('#ics')?.addEventListener('click', () => download('study-blocks.ics', buildIcs(c.s, { from: c.today, url: location.origin + location.pathname }), 'text/calendar'));
   root.querySelector('#notif')?.addEventListener('click', async () => { await Notification.requestPermission(); c.refresh(); });
 

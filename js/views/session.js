@@ -4,7 +4,9 @@
 import { icon, esc, rich, bar, sheet, toast, fmtMin } from '../ui.js';
 import { gradeMcq, gradeShare, gradeGen, rubricTotal, keywordHits, highlightSegments, sqlDiff } from '../core/grade.js';
 import { generator, genSeed } from '../core/gen/index.js';
-import { hashStr, shuffle, fmtDate } from '../core/util.js';
+import { hashStr, shuffle, fmtDate, addDays } from '../core/util.js';
+import { answerMarks, sessionMarks, computeGame, levelOf } from '../core/game.js';
+import { plannedMinutes } from '../core/plan.js';
 import { ACTIVE_CAP_MS } from '../core/defaults.js';
 import * as A from '../actions.js';
 import { marginWord } from './today.js';
@@ -15,6 +17,18 @@ let timer = null;
 let saving = false;    // blocks double taps and key repeat from saving one item twice
 
 /** Shortcuts never fire while typing, inside a sheet, with a modifier, or on key repeat. */
+/** Short haptic ticks on Android (no-op elsewhere). Off with More > Feel. */
+export function buzz(pattern) {
+  try { if (navigator.vibrate && localStorage.getItem('margin.haptics') !== 'off') navigator.vibrate(pattern); } catch { /* not supported */ }
+}
+
+/** Correct answers in a row in this block; a miss quietly resets it. */
+function inARow(sess) {
+  let n = 0;
+  for (const a of sess.answers || []) { if (a.k === 'note' || !a.g) continue; n = a.g >= 2 ? n + 1 : 0; }
+  return n;
+}
+
 function listen(h) {
   keyHandler = (ev) => {
     if (ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey) return;
@@ -55,10 +69,11 @@ const SEG = { parallel: 'Parallel track', reviews: 'Reviews', new: 'New material
 function header(c, sess, e) {
   const mins = sessionMinutes(sess);
   const total = sess.planned?.minutes || 0;
-  const p = e ? e.pos / Math.max(1, e.total) : 1;
+  const p = e ? Math.max(0.04, e.pos / Math.max(1, e.total)) : 1;
+  const run = inARow(sess);
   return `<div class="sess-top">
     <button class="iconbtn" id="close" aria-label="Stop here">${icon('x')}</button>
-    <div class="grow">${bar(p)}<div class="row between tiny dim" style="margin-top:6px"><span>${e ? esc(SEG[e.seg] || '') : 'Finished'}${e ? `, ${Math.max(0, e.total - e.pos)} left` : ''}</span><span>${Math.round(mins)} of ${Math.round(total)} min</span></div></div>
+    <div class="grow">${bar(p)}<div class="row between tiny dim" style="margin-top:6px"><span>${e ? esc(SEG[e.seg] || '') : 'Finished'}${e ? `, ${Math.max(0, e.total - e.pos)} left` : ''}</span><span>${run >= 3 ? `<span class="combo">${icon('check')} ${run} in a row</span> . ` : ''}${Math.round(mins)} of ${Math.round(total)} min</span></div></div>
     ${e && c.state.idx.items.get(e.ref) ? `<button class="iconbtn" id="report" aria-label="Report this item">${icon('flag')}</button>` : ''}
   </div>`;
 }
@@ -92,9 +107,13 @@ function renderCard(c, e, it) {
       : pts ? `<button class="btn primary block" id="save-list">Save, ${ui.ticks.size} of ${pts.length}</button>` : gradeButtons()}</div></div>`;
 }
 
+function verdict(good, marks, text) {
+  return `<div class="verdict ${good ? 'good' : 'miss'}">${icon(good ? 'check' : 'info')}<span class="grow">${esc(text)}</span>${marks ? `<span class="chip hl">+${marks}</span>` : ''}</div>`;
+}
+
 function mcqOrder(it, sessId) { return shuffle(it.options, hashStr(it.id + '|' + sessId)); }
 
-function renderMcq(c, e, it, sessId) {
+function renderMcq(c, e, it, sessId, extra = false) {
   const opts = mcqOrder(it, sessId);
   const correct = it.options.find(o => o.correct)?.id;
   return `<div class="item"><div class="content">${rich(it.stem)}</div>${ctxLine(c, it, e.pretest ? 'Pretest: a guess is fine, it primes the unit' : e.mode === 'relearn' ? 'Again, from a few minutes ago' : '')}
@@ -103,7 +122,8 @@ function renderMcq(c, e, it, sessId) {
       const mark = ui.checked && o.id === correct ? `<span class="mark ok">${icon('check')} right</span>` : ui.checked && o.id === ui.choice ? `<span class="mark bad">${icon('x')} your pick</span>` : '';
       return `<button class="opt ${cls}" data-opt="${esc(o.id)}" ${ui.checked ? 'disabled' : ''}><span class="k">${'ABCD'[i]}</span><span class="grow">${rich(o.text).replace(/^<p>|<\/p>$/g, '')}${ui.checked && o.id === ui.choice && o.id !== correct && o.why ? `<span class="why">${esc(o.why)}</span>` : ''}${mark ? `<span class="why">${mark}</span>` : ''}</span></button>`;
     }).join('')}</div>
-    ${ui.checked ? `<div class="answer-box small">${rich(it.explain)}</div>` : `<label class="check small"><input type="checkbox" id="guessed" ${ui.guessed ? 'checked' : ''}> I am guessing</label>`}
+    ${ui.checked ? verdict(ui.choice === correct, answerMarks({ k: 'mcq', g: gradeMcq(it, ui.choice, ui.guessed), mode: e.mode }, it, extra), ui.choice === correct ? (ui.conf === 'unsure' ? 'Right, and now you know why.' : 'Right.') : (ui.conf === 'sure' ? 'A confident miss. These stick best once corrected.' : 'Not this time. Here is the key point.')) + `<div class="answer-box small">${rich(it.explain)}</div>`
+      : `<div class="conf" role="group" aria-label="How sure are you"><button data-conf="sure" class="${ui.conf === 'sure' ? 'on' : ''}">Sure</button><button data-conf="unsure" class="${ui.conf === 'unsure' ? 'on' : ''}">Unsure</button></div>`}
     <div class="foot">${ui.checked ? `<button class="btn primary block" id="next">Next</button>` : `<button class="btn primary block" id="check" ${ui.choice ? '' : 'disabled'}>Check</button>`}</div></div>`;
 }
 
@@ -151,18 +171,45 @@ function renderGen(c, e, it, sess) {
       ${st?.stage != null ? `<div class="tiny dim" style="margin-top:6px">Stage ${st.stage} of 2</div>` : ''}</div></div>`;
 }
 
+function nextBlockLine(c) {
+  for (let i = 1; i <= 7; i++) {
+    const d = addDays(c.today, i);
+    if (plannedMinutes(c.s, d, c.pauses) > 0) return `Next block: ${fmtDate(d, { weekday: 'long', day: 'numeric', month: 'short' })}, ${esc(c.s.blockStart || '')}.`;
+  }
+  return '';
+}
+
 function renderEnd(c, sess) {
   const graded = (sess.answers || []).filter(a => a.k !== 'note' && a.mode !== 'relearn' && a.g);
-  const right = graded.filter(a => a.g >= 3).length;
+  const right = graded.filter(a => a.g >= 2).length;
+  const mins = Math.round(sessionMinutes(sess));
+  const marks = sessionMarks(c.state, sess);
   const before = sess.planned?.marginAtStart;
-  return `<div class="item"><h1>Block finished</h1>
-    <div class="card" style="margin-top:16px"><table class="t">
-      <tr><td>Active minutes</td><td class="num">${Math.round(sessionMinutes(sess))}</td></tr>
-      <tr><td>Answers</td><td class="num">${graded.length}</td></tr>
-      <tr><td>Right first time</td><td class="num">${graded.length ? Math.round(100 * right / graded.length) : 0} %</td></tr>
-      ${before != null ? `<tr><td>Margin</td><td class="num">${marginWord(before)} to ${marginWord(c.plan.margin)}</td></tr>` : ''}
-    </table></div>
-    <div class="foot"><button class="btn primary block" id="done">Done</button></div></div>`;
+  const delta = before != null ? Math.round(c.plan.margin) - Math.round(before) : 0;
+  const game = computeGame(c.state, c.pauses);
+  const lv = game.level;
+  const item = (id) => c.state.idx.items.get(id);
+  const stem = (it) => esc(String(it?.stem || it?.front || '').replace(/[*_`#]/g, '').slice(0, 110));
+  const sureMiss = graded.filter(a => a.conf === 'sure' && a.g === 1).map(a => item(a.i)).filter(Boolean);
+  const lucky = graded.filter(a => a.guessed && a.g >= 2).map(a => item(a.i)).filter(Boolean);
+  const units = [...new Set(graded.map(a => { const it = item(a.i); return it ? `${it.course}|${it.unit}` : null; }).filter(Boolean))].slice(0, 3)
+    .map(k => { const [code, uid] = k.split('|'); const co = c.state.courseByCode.get(code); return { co, u: co?.unitStats.find(x => x.id === uid) }; }).filter(x => x.u);
+  const left = Math.round((c.plan.today.planned || 0) - (c.plan.today.minutes || 0));
+  const headline = graded.length ? `${graded.length} answers, ${right} recalled.` : 'Reading done.';
+  return `<div class="item endscreen${ui && ui.endShown ? '' : ' enter'}">
+    <div class="badge">${icon('check')}</div>
+    <h1>Block done</h1>
+    <p class="sub">${headline}${before != null ? ` Margin ${marginWord(c.plan.margin)}${delta > 0 ? `, up ${delta}` : ''}.` : ''}</p>
+    <div class="tiles"><div class="tile"><b>${mins}</b><span>minutes</span></div><div class="tile"><b>${graded.length ? Math.round(100 * right / graded.length) : 0}%</b><span>recalled</span></div><div class="tile hl"><b>+${marks}</b><span>marks</span></div></div>
+    <div class="card" style="text-align:left"><div class="row between"><span class="lvl" style="border:0;padding:0;background:none"><b>${lv.level}</b>${esc(lv.title)}</span><span class="small meta">${game.marks - lv.floor} of ${lv.next - lv.floor} to level ${lv.level + 1}</span></div><div style="margin-top:10px">${bar(lv.progress)}</div></div>
+    ${units.length ? `<div class="card" style="text-align:left"><h3>Units you moved</h3>${units.map(({ co, u }) => `<div style="margin-top:12px"><div class="row between small"><span>Unit ${u.n}: ${esc(u.title)}</span><span class="meta">${Math.round(u.mastery * 100)}%</span></div><div style="margin-top:6px">${bar(u.mastery, u.mastery >= 0.9 ? 'ok' : '')}</div></div>`).join('')}</div>` : ''}
+    ${sureMiss.length || lucky.length ? `<div class="card surprise"><h3>Worth a second look</h3><ul class="list" style="margin-top:6px">
+      ${sureMiss.map(it => `<li><span class="chip bad">sure, but missed</span><div class="serif" style="margin-top:6px">${stem(it)}</div></li>`).join('')}
+      ${lucky.map(it => `<li><span class="chip">unsure, but right</span><div class="serif" style="margin-top:6px">${stem(it)}</div></li>`).join('')}
+    </ul><p class="tiny dim">These come back sooner. Confident misses are the ones that stick best once corrected.</p></div>` : ''}
+    <p class="small meta">${nextBlockLine(c)}</p>
+    <div class="foot">${left > 3 ? `<button class="btn primary block big" id="more-block">${icon('play')} Keep going, ${left} min left today</button><button class="btn ghost block" id="done" style="margin-top:8px">Done for now</button>`
+      : `<button class="btn primary block big" id="done">Done for today</button><button class="btn ghost block" id="more-block" style="margin-top:8px">Another 10 minutes</button>`}</div></div>`;
 }
 
 function itemKey(sess, e) { return `${sess.id || ''}|${e?.ref || 'end'}|${(sess.answers || []).length}`; }
@@ -174,14 +221,22 @@ export function render(c, args) {
   const sess = { id, ...rec.data };
   const e = nextEntry(sess);
   const key = itemKey(sess, e);
-  if (!ui || ui.key !== key) ui = { key, shownAt: Date.now(), revealed: false, choice: null, guessed: false, checked: false, ticks: new Set(), text: '', hint: false, inputs: {}, correct: null };
+  const fresh = !ui || ui.key !== key;
+  if (fresh) ui = { key, shownAt: Date.now(), revealed: false, choice: null, guessed: false, checked: false, ticks: new Set(), text: '', hint: false, inputs: {}, correct: null };
   let body;
   if (!e) body = renderEnd(c, sess);
   else if (e.mode === 'note') body = c.state.idx.notes.get(e.ref) ? renderNote(c, e) : `<div class="item"><p class="meta">This note is no longer in the pack.</p><div class="foot"><button class="btn block" id="skip">Skip</button></div></div>`;
   else {
     const it = c.state.idx.items.get(e.ref);
     if (!it) body = `<div class="item"><p class="meta">This item is no longer in the pack.</p><div class="foot"><button class="btn block" id="skip">Skip</button></div></div>`;
-    else body = it.kind === 'card' ? renderCard(c, e, it) : it.kind === 'mcq' ? renderMcq(c, e, it, id) : it.kind === 'open' ? renderOpen(c, e, it) : renderGen(c, e, it, sess);
+    else body = it.kind === 'card' ? renderCard(c, e, it) : it.kind === 'mcq' ? renderMcq(c, e, it, id, sess.kind === 'extra') : it.kind === 'open' ? renderOpen(c, e, it) : renderGen(c, e, it, sess);
+  }
+  if (e && !ui.entered) {
+    const k = e.seg === 'drill' ? ['', 'Exam drill, timed'] : e.pretest ? ['', 'Warm-up guess'] : e.mode === 'relearn' ? ['again', 'Again'] : e.mode === 'note' ? ['', 'Read'] : e.mode === 'review' || e.mode === 'extra' ? ['review', 'Review'] : ['', 'New'];
+    body = body.replace('<div class="item">', `<div class="item enter"><div class="kind ${k[0]}"><i></i>${k[1]}</div>`);
+  } else if (e) {
+    const k = e.seg === 'drill' ? ['', 'Exam drill, timed'] : e.pretest ? ['', 'Warm-up guess'] : e.mode === 'relearn' ? ['again', 'Again'] : e.mode === 'note' ? ['', 'Read'] : e.mode === 'review' || e.mode === 'extra' ? ['review', 'Review'] : ['', 'New'];
+    body = body.replace('<div class="item">', `<div class="item"><div class="kind ${k[0]}"><i></i>${k[1]}</div>`);
   }
   return `${header(c, sess, e)}${body}<p class="kbd-hint tiny dim" style="margin-top:12px">Keys: Space reveals, 1 2 3 grade, A to D pick, Enter confirms.</p>`;
 }
@@ -196,6 +251,7 @@ export function mount(root, c, args) {
   const sess = { id, ...rec.data };
   const e = nextEntry(sess);
   const it = e ? c.state.idx.items.get(e.ref) : null;
+  if (ui) ui.entered = true;
   const rerender = () => c.refresh();
   const elapsed = () => Date.now() - ui.shownAt;
   const save = async (answer) => {
@@ -228,6 +284,19 @@ export function mount(root, c, args) {
   });
   root.querySelector('#skip')?.addEventListener('click', () => save({ i: e.ref, k: 'skip', mode: e.mode === 'relearn' ? 'relearn' : 'skip', g: null, ms: 0 }));
   root.querySelector('#done')?.addEventListener('click', async () => { await A.finishSession(id, true); c.go('today'); });
+  root.querySelector('#more-block')?.addEventListener('click', async (ev) => {
+    if (saving) return;
+    saving = true; ev.currentTarget.disabled = true;
+    try {
+    await A.finishSession(id, true);
+    const fresh = c.fresh ? c.fresh() : c;
+    const left = Math.round((fresh.plan.today.planned || 0) - (fresh.plan.today.minutes || 0));
+    const nid = await A.startSession(fresh, left > 3 ? 'block' : 'extra', { minutes: left > 3 ? left : 10 });
+    c.go(nid ? `session/${encodeURIComponent(nid)}` : 'today');
+    } finally { saving = false; }
+  });
+  if (!e && ui && !ui.endBuzz) { ui.endBuzz = true; buzz([10, 80, 10, 80, 18]); }
+  if (!e && ui) ui.endShown = true;
 
   if (!e) return;
   if (e.mode === 'note') {
@@ -244,7 +313,7 @@ export function mount(root, c, args) {
     root.querySelector('#reveal')?.addEventListener('click', reveal);
     root.querySelectorAll('[data-tick]').forEach(cb => cb.addEventListener('change', () => { cb.checked ? ui.ticks.add(cb.dataset.tick) : ui.ticks.delete(cb.dataset.tick); rerender(); }));
     root.querySelector('#save-list')?.addEventListener('click', () => save({ ...base, g: gradeShare(ui.ticks.size / it.points.length), pts: [...ui.ticks] }));
-    root.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', () => save({ ...base, g: Number(b.dataset.g) })));
+    root.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', () => { buzz(Number(b.dataset.g) >= 2 ? [10] : [8, 50, 8]); save({ ...base, g: Number(b.dataset.g) }); }));
     listen((ev) => {
       if (!ui.revealed && (ev.key === ' ' || ev.key === 'Enter')) { ev.preventDefault(); reveal(); }
       else if (ui.revealed && !it.points && ['1', '2', '3'].includes(ev.key)) save({ ...base, g: Number(ev.key) });
@@ -253,10 +322,10 @@ export function mount(root, c, args) {
   } else if (it.kind === 'mcq') {
     const opts = mcqOrder(it, id);
     const pick = (oid) => { if (ui.checked) return; ui.choice = oid; rerender(); };
-    const check = () => { if (!ui.choice || ui.checked) return; ui.checked = true; ui.ms = elapsed(); rerender(); };
-    const next = () => save({ ...base, g: gradeMcq(it, ui.choice, ui.guessed), c: ui.choice, guessed: ui.guessed, ms: ui.ms });
+    const check = () => { if (!ui.choice || ui.checked) return; ui.checked = true; ui.ms = elapsed(); buzz(ui.choice === it.options.find(o => o.correct)?.id ? [12] : [8, 60, 8]); rerender(); };
+    const next = () => save({ ...base, g: gradeMcq(it, ui.choice, ui.guessed), c: ui.choice, guessed: ui.guessed, conf: ui.conf || null, ms: ui.ms });
     root.querySelectorAll('[data-opt]').forEach(b => b.addEventListener('click', () => pick(b.dataset.opt)));
-    root.querySelector('#guessed')?.addEventListener('change', (ev) => { ui.guessed = ev.target.checked; });
+    root.querySelectorAll('[data-conf]').forEach(b => b.addEventListener('click', () => { ui.conf = ui.conf === b.dataset.conf ? null : b.dataset.conf; ui.guessed = ui.conf === 'unsure'; rerender(); }));
     root.querySelector('#check')?.addEventListener('click', check);
     root.querySelector('#next')?.addEventListener('click', next);
     listen((ev) => {
