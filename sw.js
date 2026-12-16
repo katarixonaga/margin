@@ -1,7 +1,7 @@
 // Offline shell. Network-first for app files (updates land on the next load), cache fallback when
 // offline. Supabase calls are never cached. Course content never enters Cache Storage: packs live in
 // IndexedDB only. Bump CACHE together with every ?v=N in index.html.
-const CACHE = 'margin-v1';
+const CACHE = 'margin-v2';
 const V = '?v=1';
 const SHELL = [
   './', './index.html', './manifest.json' + V, './styles.css' + V, './icons/icon.svg' + V, './icons/icon-192.png' + V, './icons/icon-512.png',

@@ -53,15 +53,13 @@ If you turned off "Allow new users to sign up" for FORGE, nothing changes: you s
 
 ## 4. Connect your devices
 
-On the PC, then on the phone (Samsung Internet or Chrome):
+On the PC, then on the phone (Samsung Internet or Chrome), open https://katarixonaga.github.io/margin/. The first welcome screen has a **Sync phone and PC** card. Later you find the same card under **More → Cloud sync**.
 
-1. Open the app. It starts with the welcome steps; you can do them now or after syncing. To sync first: **More** (bottom right) → **Cloud sync**.
-2. Paste the Project URL and the key → **Save connection**.
-3. Enter your email → **Email me a sign-in link**.
-4. Open the link **on the same device, in the same browser**. On the phone, if the mail app opens a different browser: long-press the link → **Copy link address** → paste it into the browser where MARGIN runs.
+1. Tap **Use the connection from FORGE**. That button only shows in a browser where FORGE is already connected. Otherwise paste the Project URL and the Publishable key (the same two values as FORGE) and tap **Save connection**.
+2. Enter your email → **Email me a sign-in link**. FORGE's sign-in is not reused: each app signs in on its own, once per device.
+3. Open the link **on the same device, in the same browser**. On the phone, if the mail app opens a different browser: long-press the link, copy it, paste it into the browser where MARGIN runs.
+4. On the second device your packs and plan come over by themselves, and the app goes straight to Today.
 5. On the phone: browser menu → **Add to Home screen**. MARGIN then opens full-screen like an app.
-
-Packs sync too, so you import each pack once on the PC and the phone gets it.
 
 ## 5. Import the packs and plan
 

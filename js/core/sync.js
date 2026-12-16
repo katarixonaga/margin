@@ -81,7 +81,7 @@ export async function finishLinkSignIn() {
   const raw = location.hash.replace(/^#\/?/, '');
   if (!/(^|&)(access_token|error_code|error)=/.test(raw)) return null;
   const q = new URLSearchParams(raw);
-  history.replaceState(null, '', location.pathname + location.search + '#/more');
+  history.replaceState(null, '', location.pathname + location.search + '#/today');
   if (!q.get('access_token')) {
     const msg = q.get('error_description') || q.get('error') || 'Sign-in failed.';
     return { error: /expired|invalid/i.test(msg) ? 'That sign-in link has expired or was already used. Send a new one.' : msg };

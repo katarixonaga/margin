@@ -11,12 +11,16 @@ import { fmtDate, mondayOf, addDays, isoDate } from '../core/util.js';
 const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 let lastImport = '';
 
-function syncCard() {
+/** FORGE runs on the same site, so its saved connection is readable here (the login is not shared). */
+function forgeConfig() { try { const f = JSON.parse(localStorage.getItem('forge.sb')); return f?.url && f?.anonKey ? f : null; } catch { return null; } }
+
+export function syncCard() {
   const cfg = sync.config(), ses = sync.session(), st = sync.syncState;
   const pendingEmail = sync.pendingLogin();
   return `<div class="card" id="sync">
     <div class="row between"><h3>Cloud sync</h3><span class="chip ${st.status === 'idle' ? 'ok' : st.status === 'error' ? 'bad' : ''}">${esc(cfg ? (ses ? st.status : 'signed out') : 'not set up')}</span></div>
-    ${!cfg ? `<p class="small meta">Your own free Supabase project keeps phone and PC in step, packs included. Steps are in SETUP.md (about 10 minutes, once).</p>
+    ${!cfg ? `<p class="small meta">Keeps phone and PC in step, packs included. Uses the same Supabase project as FORGE.</p>
+      ${forgeConfig() ? `<button class="btn primary block" id="use-forge" style="margin-bottom:10px">${icon('cloud')} Use the connection from FORGE</button><p class="small dim">Or paste it yourself:</p>` : ''}
       <form class="stack" id="cfg-form"><label class="field">Project URL<input name="url" placeholder="https://xxxx.supabase.co" autocomplete="off" required></label>
       <label class="field">Publishable (anon) key<input name="key" placeholder="sb_publishable_... or eyJ..." autocomplete="off" required></label>
       <button class="btn primary">${icon('cloud')} Save connection</button></form>`
@@ -110,6 +114,25 @@ export function mount(root, c) {
   root.querySelector('#ics')?.addEventListener('click', () => download('study-blocks.ics', buildIcs(c.s, { from: c.today, url: location.origin + location.pathname }), 'text/calendar'));
   root.querySelector('#notif')?.addEventListener('click', async () => { await Notification.requestPermission(); c.refresh(); });
 
+  wireSync(root, c);
+
+  root.querySelector('#export')?.addEventListener('click', () => download(`margin-backup-${isoDate()}.json`, db.exportJson({ includePacks: root.querySelector('#incl').checked })));
+  root.querySelector('#wipe')?.addEventListener('click', async () => {
+    if (sync.session()) { try { await sync.syncNow(); } catch { /* the count below tells the story */ } }
+    const unsynced = db.dirtyIds().length;
+    sheet(`<h2>Wipe this device?</h2><p class="meta small">Removes all MARGIN data from this browser only. Synced data stays and comes back when you sign in again.</p>${unsynced ? `<p class="small bad">${unsynced} change(s) on this device are not synced yet and would be lost. Make a backup first, or sync when you are online.</p>` : ''}
+    <div class="row"><button class="btn danger grow" data-yes>Wipe</button><button class="btn grow" data-close>Cancel</button></div>`, (el, close) => {
+    el.querySelector('[data-yes]').addEventListener('click', async () => { close(); sync.signOut(); await db.wipeLocal(); location.hash = '#/onboard'; });
+  });
+  });
+}
+
+/** Wires the sync card wherever it is shown (More, welcome step 1). */
+export function wireSync(root, c) {
+  root.querySelector('#use-forge')?.addEventListener('click', () => {
+    const f = forgeConfig();
+    try { sync.setConfig(f.url, f.anonKey); toast('Connection taken from FORGE. Now sign in with your email.'); c.refresh(); } catch (err) { toast(esc(err.message), 'err'); }
+  });
   root.querySelector('#cfg-form')?.addEventListener('submit', e => {
     e.preventDefault(); const f = formData(e.target);
     try { sync.setConfig(f.url, f.key); toast('Connection saved. Now sign in.'); c.refresh(); } catch (err) { toast(esc(err.message), 'err'); }
@@ -130,14 +153,4 @@ export function mount(root, c) {
   root.querySelector('#forget')?.addEventListener('click', () => { sync.forgetConfig(); c.refresh(); });
   root.querySelector('#sync-now')?.addEventListener('click', () => sync.syncNow());
   root.querySelector('#signout')?.addEventListener('click', () => { sync.signOut(); c.refresh(); });
-
-  root.querySelector('#export')?.addEventListener('click', () => download(`margin-backup-${isoDate()}.json`, db.exportJson({ includePacks: root.querySelector('#incl').checked })));
-  root.querySelector('#wipe')?.addEventListener('click', async () => {
-    if (sync.session()) { try { await sync.syncNow(); } catch { /* the count below tells the story */ } }
-    const unsynced = db.dirtyIds().length;
-    sheet(`<h2>Wipe this device?</h2><p class="meta small">Removes all MARGIN data from this browser only. Synced data stays and comes back when you sign in again.</p>${unsynced ? `<p class="small bad">${unsynced} change(s) on this device are not synced yet and would be lost. Make a backup first, or sync when you are online.</p>` : ''}
-    <div class="row"><button class="btn danger grow" data-yes>Wipe</button><button class="btn grow" data-close>Cancel</button></div>`, (el, close) => {
-    el.querySelector('[data-yes]').addEventListener('click', async () => { close(); sync.signOut(); await db.wipeLocal(); location.hash = '#/onboard'; });
-  });
-  });
 }

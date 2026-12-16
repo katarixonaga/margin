@@ -7,6 +7,7 @@ import { proposeOrder, proposeDates, courseRemaining, capacityBetween, weekPlann
 import { buildIcs } from '../core/ics.js';
 import { addDays, fmtDate, nextMonday } from '../core/util.js';
 import * as db from '../core/db.js';
+import { syncCard, wireSync } from './more.js';
 
 const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 let ob = null;
@@ -49,11 +50,15 @@ export function render(c) {
   const nav = (back = true, next = 'Next', dis = false) => `<div class="row" style="margin-top:16px">${back ? `<button class="btn" data-back>${icon('back')} Back</button>` : ''}<button class="btn primary grow" data-next ${dis ? 'disabled' : ''}>${next}</button></div>`;
   if (ob.step === 1) {
     const n = c.state.courses.length;
+    if (c.s.onboarded && n) return `<h1>Your plan came over from sync</h1><p class="meta">${n} course(s) and your rhythm are on this device now.</p>
+      ${syncCard()}<button class="btn primary block" id="to-today">Go to Today</button>`;
     return `${dots()}<h1>Import your course packs</h1><p class="meta">A pack is one private file per course. It stays on your devices and in your own sync, never on the public site.</p>
       <div class="card"><div class="drop"><p>Drop *.pack.json files here</p><label class="btn">${icon('upload')} Choose files<input type="file" accept=".json,application/json" multiple data-file hidden></label></div>
       <div id="imp">${lastImport}</div>
       ${n ? `<ul class="list small" style="margin-top:12px">${c.state.courses.map(x => `<li class="row between"><span>${esc(x.title)}</span><span class="meta">${x.units.length} units, ${x.pack.items.length} items</span></li>`).join('')}</ul>` : ''}</div>
       <button class="link" id="demo">Try the demo course instead</button>
+      <h2 style="margin-top:20px">Sync phone and PC</h2><p class="meta small">Already set up on another device? Connect and sign in here, and your packs and plan come over by themselves. You can also do this later under More.</p>
+      ${syncCard()}
       ${nav(false, 'Next', !n)}`;
   }
   if (ob.step === 2) {
@@ -117,6 +122,8 @@ export function mount(root, c) {
     step(1);
   });
   if (ob.step === 1) {
+    wireSync(root, c);
+    root.querySelector('#to-today')?.addEventListener('click', () => { ob = null; c.go('today'); });
     wireImport(root, async (files) => { const r = await importFiles(files); lastImport = resultsHtml(r); c.refresh(); });
     root.querySelector('#demo')?.addEventListener('click', async () => {
       try { const pack = await (await fetch('demo/demo.pack.json')).json(); const r = await importPack(pack); lastImport = resultsHtml([{ name: 'Demo', ...r }]); c.refresh(); }
