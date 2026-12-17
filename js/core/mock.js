@@ -42,8 +42,9 @@ export function nextMock(state, course) {
  * @param used Set of item ids already used by earlier sittings of this course
  */
 export function assembleMock(pack, mockId, { used = new Set(), seed = 1 } = {}) {
-  const official = (pack.mocks || []).find(m => m.id === mockId);
-  if (official) return [...official.itemIds];
+  // A fixed paper only when the pack lists one with questions; assembled entries in pack.mocks are ignored.
+  const fixed = (pack.mocks || []).find(m => m.id === mockId && (m.itemIds || []).length);
+  if (fixed) return [...fixed.itemIds];
   const r = rng(hashStr(`${pack.course.code}|${mockId}|${seed}`));
   const weight = new Map(pack.units.map(u => [u.id, Number(u.weight) || 1]));
   const picked = [];

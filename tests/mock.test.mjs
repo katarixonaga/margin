@@ -39,9 +39,11 @@ test('a second assembled mock does not reuse items from the first', () => {
   }
 });
 
-test('official mock is the paper as listed', () => {
+test('official mock is the paper as listed; listed assembled mocks without items are assembled', () => {
   const pack = demoPack();
   assert.deepEqual(assembleMock(pack, 'mock-official'), pack.mocks[0].itemIds);
+  pack.mocks.push({ id: 'mock-a1', title: 'Mock 1', source: 'assembled', itemIds: [] });
+  assert.equal(assembleMock(pack, 'mock-a1', { seed: 3 }).length, paperSize(pack));
 });
 
 test('slots: two assembled plus the practice paper, due 21, 14 and 10 days before the exam', () => {
