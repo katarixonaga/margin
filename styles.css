@@ -222,6 +222,10 @@ code, .mono { font-family: var(--mono); font-size: .92em; }
 .content li + li { margin-top: 4px; }
 .steps { counter-reset: s; list-style: none; padding: 0; }
 .steps li { padding: 8px 0; border-top: 1px solid var(--line); font-family: var(--mono); font-size: 15px; }
+.steps li .check { gap: 12px; align-items: flex-start; }
+.steps li .check > span:not(.pts) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.steps li .pts { flex: none; margin-left: auto; padding-left: 10px; font: 600 12px var(--sans); color: var(--text3); }
+.steps li .pts:not(:empty)::after { content: ' pt'; }
 .timer { font-variant-numeric: tabular-nums; color: var(--text3); font-size: 14px; }
 .kbd-hint { display: none; }
 @media (min-width: 900px) { .kbd-hint { display: block; } }

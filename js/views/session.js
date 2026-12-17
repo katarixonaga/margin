@@ -163,7 +163,7 @@ function renderGen(c, e, it, sess) {
   const st = c.state.items.get(it.id);
   return `<div class="item"><div class="content">${rich(inst.prompt)}</div>${ctxLine(c, it, 'Work on paper, then enter the result')}
     <div class="stack" style="margin-top:12px">${inst.inputs.map(f => `<label class="field">${esc(f.label)}<input data-in="${esc(f.id)}" ${f.kind === 'int' ? 'inputmode="numeric"' : ''} autocomplete="off" value="${esc(ui.inputs[f.id] || '')}" ${ui.checked ? 'disabled' : ''}></label>`).join('')}</div>
-    ${ui.hint && !ui.checked ? `<div class="answer-box small">First step: <code>${esc(inst.steps[0])}</code></div>` : ''}
+    ${ui.hint && !ui.checked ? `<div class="answer-box small">${inst.hint ? `Hint: ${esc(inst.hint)}` : `First step: <code>${esc(inst.steps[0])}</code>`}</div>` : ''}
     ${ui.checked ? `<div class="answer-box"><div class="mark ${ui.correct ? 'ok' : 'bad'}">${icon(ui.correct ? 'check' : 'x')} ${ui.correct ? 'Correct' : `Not quite. Answer: ${esc(Object.values(inst.answer).join(', '))}`}</div>
       <div class="small meta" style="margin-top:8px">Tick the steps you wrote down:</div>
       <ul class="steps">${inst.steps.map((s, i) => `<li><label class="check" style="padding:0"><input type="checkbox" data-step="${i}" ${ui.ticks.has(String(i)) ? 'checked' : ''}><span>${esc(s)}</span><span class="pts">${inst.stepPoints?.[i] ?? ''}</span></label></li>`).join('')}</ul></div>` : ''}
