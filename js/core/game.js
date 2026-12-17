@@ -22,6 +22,9 @@ export function answerMarks(a, item, extra = false) {
   return extra ? Math.max(1, Math.round(m * 0.2)) : m;
 }
 
+/** Marks for a finished, non-voided mock sitting. */
+export function mockMarks(m) { return m && m.max ? (m.total / m.max >= 0.7 ? 100 : 50) : 0; }
+
 export function levelOf(marks) {
   const level = Math.floor(Math.sqrt(Math.max(0, marks) / 60)) + 1;
   const floor = 60 * (level - 1) ** 2, next = 60 * level ** 2;
@@ -63,6 +66,11 @@ export function computeGame(state, pauses) {
     }
     recalled += r; graded += g;
     if (g >= 10 && r / g > bestBlock.share) Object.assign(bestBlock, { share: r / g, n: g });
+  }
+  // Mocks: completing one is the uncomfortable full rehearsal, +50; at 70 % or more, +100 (spec 7.1).
+  for (const m of state.mocks || []) {
+    const d = (m.end || m.start || '').slice(0, 10); if (!d) continue;
+    byDay.set(d, (byDay.get(d) || 0) + mockMarks(m));
   }
   // 2. Walk the days from the first study or the start date: stamps, chain, clean weeks.
   const first = [s.startDate, ...state.days.keys()].filter(Boolean).sort()[0] || today;

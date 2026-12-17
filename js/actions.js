@@ -4,6 +4,7 @@ import * as db from './core/db.js';
 import { buildBlock } from './core/queue.js';
 import { importDecision, validatePack } from './core/packs.js';
 import { isoDate, localStamp, mondayOf, uid } from './core/util.js';
+import { assembleMock, usedInMocks, scoreMock, usedMinutes, paperSize, PAUSE_MS } from './core/mock.js';
 
 function device() {
   let d = localStorage.getItem('margin.device');
@@ -91,3 +92,81 @@ export async function dayOff(date, reason = '') {
   await db.put({ id: `dayoff:${date}`, type: 'pause', date, source: 'app', data: { reason } });
 }
 export async function undoPause(id) { await db.remove(id); }
+
+// ---- mocks (spec 5.6). One record per sitting: mock:<start>:<device>. end stays null until marking is done.
+
+/** Start a mock for a course slot. Returns the record id, or null when no items fit. */
+export async function startMock(c, code, slot) {
+  const x = c.state.courseByCode.get(code); if (!x) return null;
+  const start = localStamp();
+  const itemIds = assembleMock(x.pack, slot.mockId, { used: usedInMocks(c.state, code), seed: Date.now() });
+  // Never a short paper: a 3-question mock at 70 % must not tick the readiness gate.
+  if (!itemIds.length || (slot.source !== 'official' && itemIds.length < paperSize(x.pack))) return null;
+  const id = `mock:${start}:${device()}`;
+  await db.put({
+    id, type: 'mock', date: start.slice(0, 10), source: 'app',
+    data: { course: code, mockId: slot.mockId, title: slot.title, source: slot.source, start, startMs: Date.now(), end: null,
+      minutes: x.pack.course.examProfile?.minutes || 90, itemIds, answers: [], pausedMs: 0, pausedAt: null, pauseUsed: false,
+      submittedMs: null, phase: 'exam', total: null, max: null, voided: false, usedMin: 0 },
+  }, { silent: true });
+  return id;
+}
+
+async function patchMock(id, fn, opts = { silent: true }) {
+  const r = db.get(id); if (!r || r.deleted) return null;
+  const data = fn({ ...r.data });
+  await db.put({ ...r, data }, opts);
+  return data;
+}
+
+/** Store or change one answer: { c } for MCQ, { txt } for open, { pts, marked } when marking. */
+export function setMockAnswer(id, itemId, patch) {
+  return patchMock(id, (d) => {
+    const list = [...(d.answers || [])];
+    const i = list.findIndex(a => a.i === itemId);
+    if (i >= 0) list[i] = { ...list[i], ...patch }; else list.push({ i: itemId, ...patch });
+    return { ...d, answers: list };
+  });
+}
+
+export function toggleMockFlag(id, itemId) {
+  return patchMock(id, (d) => {
+    const f = new Set(d.flagged || []);
+    f.has(itemId) ? f.delete(itemId) : f.add(itemId);
+    return { ...d, flagged: [...f] };
+  });
+}
+
+/** The one allowed pause: at most 5 minutes, then the clock runs again by itself. */
+export function pauseMock(id) {
+  return patchMock(id, (d) => (d.pauseUsed || d.phase !== 'exam') ? d : { ...d, pausedAt: Date.now(), pauseUsed: true });
+}
+export function resumeMock(id) {
+  return patchMock(id, (d) => d.pausedAt ? { ...d, pausedMs: (d.pausedMs || 0) + Math.min(PAUSE_MS, Date.now() - d.pausedAt), pausedAt: null } : d);
+}
+
+/** Hand in: the clock stops and marking starts. */
+export function submitMock(id) {
+  return patchMock(id, (d) => {
+    if (d.phase !== 'exam') return d;
+    const pausedMs = (d.pausedMs || 0) + (d.pausedAt ? Math.min(PAUSE_MS, Date.now() - d.pausedAt) : 0);
+    const out = { ...d, pausedMs, pausedAt: null, submittedMs: Date.now(), phase: 'marking' };
+    return { ...out, usedMin: Math.round(usedMinutes(out, d.minutes) * 10) / 10 };
+  }, {});
+}
+
+/** Marking done: score, store grades per answer, set end. The items then enter the schedule. */
+export async function finishMock(c, id) {
+  const r = db.get(id); if (!r) return null;
+  const x = c.state.courseByCode.get(r.data.course);
+  const mcqPts = x?.pack.course.examProfile?.parts?.find(p => p.kind === 'mcq')?.points || 3;
+  const sc = scoreMock(c.state.idx.items, r.data.itemIds, r.data.answers, mcqPts);
+  const g = new Map(sc.rows.map(row => [row.i, row.g]));
+  const answers = r.data.itemIds.map(i => ({ ...((r.data.answers || []).find(a => a.i === i) || { i }), g: g.get(i) || 1 }));
+  return patchMock(id, (d) => ({ ...d, answers, total: sc.total, max: sc.max, phase: 'done', end: localStamp() }), {});
+}
+
+/** Leaving a mock voids it. Its items stay unseen and can be used again. */
+export function voidMock(id) {
+  return patchMock(id, (d) => d.phase !== 'exam' ? d : ({ ...d, voided: true, end: localStamp(), phase: 'void' }), {});
+}

@@ -6,8 +6,27 @@ import { masteryWord } from '../core/defaults.js';
 import { READY } from '../core/engine.js';
 import * as A from '../actions.js';
 import { STATE_WORD } from './courses.js';
+import { mockSlots, dueIn } from '../core/mock.js';
+import { startSheet } from './mock.js';
 
 const pct = (x) => `${Math.round((x || 0) * 100)} %`;
+
+function mocksCard(c, x) {
+  const slots = mockSlots(c.state, x);
+  const running = c.state.openMocks.find(m => m.course === x.code);
+  const next = slots.find(s => !s.sitting);
+  const rows = slots.map(s => {
+    const r = s.result;
+    const d = dueIn(s, c.today);
+    const when = r ? `${fmtDate(r.date)}, ${r.total} of ${r.max} points` : s.due ? `due ${fmtDate(s.due, { weekday: 'short', day: 'numeric', month: 'short' })}${d < 0 ? ', overdue' : d <= 7 ? `, in ${d} ${d === 1 ? 'day' : 'days'}` : ''}` : 'set an exam date to schedule it';
+    return `<li class="mockrow"><span class="n ${r ? (r.pct >= READY.mockPct ? 'ok' : 'part') : ''}">${r ? Math.round(r.pct * 100) : s.n}</span><span class="grow"><b>${esc(s.title)}</b><br><span class="small meta">${s.source === 'official' ? 'Official practice paper. ' : ''}${when}</span></span>
+      ${!r && !running && s === next ? `<button class="btn sm primary" data-mock="${esc(s.mockId)}">Start</button>` : r ? `<button class="btn sm ghost" data-again="${esc(s.mockId)}">Retake</button>` : ''}</li>`;
+  }).join('');
+  return `<div class="card"><div class="row between"><h3>Mock exams</h3><span class="small meta">timed, marked by you</span></div>
+    ${running ? `<a class="btn primary block" style="margin-top:10px" href="#/mock/${encodeURIComponent(running.id)}">${icon('timer')} ${esc(running.title || 'Mock')} in progress, continue</a>` : ''}
+    <ul class="list" style="margin-top:6px">${rows}</ul>
+    <p class="tiny dim" style="margin-bottom:0">Due 21, 14 and 10 days before the exam. Two at 70 % or more, the latest within 10 days, tick the readiness gate.</p></div>`;
+}
 
 function unitView(c, x, uid) {
   const u = x.unitStats.find(v => v.id === uid);
@@ -48,6 +67,7 @@ export function render(c, args) {
           ${gateRow(g.mocks, 'Mocks at 70 % or more', `${goodMocks} of 2`)}
           ${gateRow(g.leeches, 'Leeches', `${x.leeches} of at most 5`)}
         </ul></div>
+      ${mocksCard(c, x)}
       <div class="card"><h3>Units</h3><ul class="list">${x.unitStats.map(u => `<li><a class="rowlink" href="#/course/${encodeURIComponent(x.code)}/${encodeURIComponent(u.id)}"><div class="unitrow"><span class="meta num">${u.n}</span><span>${esc(u.title)}</span><span class="small meta">${masteryWord(u.mastery, u.seen > 0)}${u.due ? `, ${u.due} due` : ''}</span>${bar(u.mastery, u.mastery >= 0.9 ? 'ok' : '')}</div></a></li>`).join('')}</ul></div>
       <div class="card"><h3>Exam</h3>
         <div class="row wrap" style="margin-top:10px">
@@ -72,6 +92,11 @@ export function mount(root, c, args) {
     return;
   }
   root.querySelector('#tests')?.addEventListener('click', () => A.setCourse(x.code, { testsPassed: true }));
+  const slots = mockSlots(c.state, x);
+  root.querySelectorAll('[data-mock],[data-again]').forEach(b => b.addEventListener('click', () => {
+    const slot = slots.find(s => s.mockId === (b.dataset.mock || b.dataset.again));
+    if (slot) startSheet(c, x.code, b.dataset.again ? { ...slot, title: `${slot.title}, retake` } : slot);
+  }));
   root.querySelector('#date')?.addEventListener('click', () => sheet(`<h2>Exam date</h2>
     <div class="stack"><label class="field">Date<input type="date" name="d" value="${esc(x.examDate || '')}"></label>
     <label class="check"><input type="checkbox" name="b" ${x.booked ? 'checked' : ''} ${x.testsPassed ? '' : 'disabled'}><span>Booked in the exam portal${x.testsPassed ? '' : '<br><span class="small dim">Tick the online tests first: they are the admission requirement.</span>'}</span></label>

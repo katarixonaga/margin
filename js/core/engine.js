@@ -48,7 +48,9 @@ export function computeState(records, today) {
   const courseByCode = new Map(courses.map(c => [c.code, c]));
 
   // ---- mocks: released items and results
-  const mocks = byType('mock').map(r => ({ id: r.id, ...r.data })).filter(m => m.end && !m.voided);
+  const mockRecs = byType('mock').map(r => ({ id: r.id, ...r.data }));
+  const mocks = mockRecs.filter(m => m.end && !m.voided);
+  const openMocks = mockRecs.filter(m => !m.end && !m.voided);
   const released = new Set();
   const sittings = new Set();
   for (const m of mocks) { for (const id of m.itemIds || []) released.add(id); sittings.add(`${m.course}|${m.mockId}`); }
@@ -86,6 +88,13 @@ export function computeState(records, today) {
       const day = days.get(d) || { minutes: 0, answers: 0, graded: 0 };
       day.minutes += Math.min(240, ss.labMinutes); days.set(d, day);
     }
+  }
+  // A sat mock counts its writing time (pauses excluded) on the day it started.
+  for (const m of mocks) {
+    const d = (m.start || '').slice(0, 10);
+    if (!d || !(m.usedMin > 0)) continue;
+    const day = days.get(d) || { minutes: 0, answers: 0, graded: 0 };
+    day.minutes += Math.min(240, m.usedMin); days.set(d, day);
   }
   const exposureMin = { ...EXPOSURE_MIN };
   for (const [k, list] of Object.entries(msByKind)) if (list.length >= 30) exposureMin[k] = median(list) / 60000;
@@ -190,7 +199,7 @@ export function computeState(records, today) {
 
   const leeches = [...items.values()].filter(x => x.leech);
   return {
-    today, settings: s, idx, courses, courseByCode, items, notesSeen, sessions, mocks, sittings,
+    today, settings: s, idx, courses, courseByCode, items, notesSeen, sessions, mocks, openMocks, sittings,
     days, exposureMin, errorLog, leeches, flags, retired, released,
   };
 }

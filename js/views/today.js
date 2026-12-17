@@ -7,6 +7,8 @@ import { fmtDate, plural, round } from '../core/util.js';
 import * as A from '../actions.js';
 import * as db from '../core/db.js';
 import { computeGame } from '../core/game.js';
+import { nextMock, dueIn } from '../core/mock.js';
+import { startSheet } from './mock.js';
 import { bar } from '../ui.js';
 
 const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -73,6 +75,13 @@ export function render(c) {
   for (const x of behind) rows.push(`<li class="row between"><span class="grow">${esc(x.title)}: ${Math.round(-x.buffer)} days behind. ${Math.ceil(-x.buffer * p.avgDay / Math.max(1, x.daysToExam / 7 * 5))} more min on study days recovers it.</span><button class="btn sm ghost" data-replan="${esc(x.code)}">Options</button></li>`);
   for (const x of testsDue) rows.push(`<li class="row between"><span class="grow">${esc(x.title)}: pass the online tests before ${fmtDate(x.testsDue)} (admission requirement).</span><button class="btn sm ghost" data-tests="${esc(x.code)}">Passed</button></li>`);
   if (leeches) rows.push(`<li class="row between"><span class="grow">${plural(leeches, 'item')} left rotation after repeated misses.</span><a class="btn sm ghost" href="#/more/errors">Fix</a></li>`);
+  for (const m of c.state.openMocks) rows.unshift(`<li class="row between"><span class="grow"><b>Mock in progress:</b> ${esc(c.state.courseByCode.get(m.course)?.title || '')}. The clock is running.</span><a class="btn sm primary" href="#/mock/${encodeURIComponent(m.id)}">Continue</a></li>`);
+  for (const x of c.state.courses) {
+    if (x.status !== 'active' && x.status !== 'failed') continue;
+    if (c.state.openMocks.some(m => m.course === x.code)) continue;
+    const s = nextMock(c.state, x); const d = s && dueIn(s, c.today);
+    if (s && d != null && d <= 7) rows.push(`<li class="row between"><span class="grow">${esc(s.title)} for ${esc(x.title)} ${d < 0 ? 'is overdue' : d === 0 ? 'is due today' : `is due ${fmtDate(s.due, { weekday: 'long' })}`}. About ${x.pack.course.examProfile?.minutes || 90} minutes plus marking.</span><button class="btn sm" data-mock="${esc(x.code)}">Start</button></li>`);
+  }
   if (c.sync.status === 'error') rows.push(`<li class="row between"><span class="grow bad">Sync problem: ${esc(c.sync.error || '')}</span><a class="btn sm ghost" href="#/more">Open</a></li>`);
 
   const week = p.week.map((d, i) => `<div class="d ${d.status}${d.date === c.today ? ' today' : ''}" title="${esc(d.date)}: ${STATUS_WORD[d.status] || 'planned'}"><b>${WD[i]}</b><span class="dot"></span><span class="tiny">${d.minutes > 0 ? `${Math.round(d.minutes)}m` : d.planned > 0 ? `${Math.round(d.planned)}m` : ''}</span></div>`).join('');
@@ -107,6 +116,7 @@ export function mount(root, c) {
   root.querySelector('#mini')?.addEventListener('click', () => start('minimum'));
   root.querySelector('#extra')?.addEventListener('click', () => start('extra', { minutes: 15 }));
   root.querySelector('#continue')?.addEventListener('click', () => { const s = A.openSessionToday(c); if (s) c.go(`session/${encodeURIComponent(s.id)}`); });
+  root.querySelectorAll('[data-mock]').forEach(b => b.addEventListener('click', () => { const x = c.state.courseByCode.get(b.dataset.mock); const s = x && nextMock(c.state, x); if (s) startSheet(c, x.code, s); }));
   root.querySelectorAll('[data-tests]').forEach(b => b.addEventListener('click', () => A.setCourse(b.dataset.tests, { testsPassed: true })));
   root.querySelectorAll('[data-replan]').forEach(b => b.addEventListener('click', () => replanSheet(c, b.dataset.replan)));
 }

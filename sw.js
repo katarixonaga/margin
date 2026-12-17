@@ -1,7 +1,7 @@
 // Offline shell. Network-first for app files (updates land on the next load), cache fallback when
 // offline. Supabase calls are never cached. Course content never enters Cache Storage: packs live in
 // IndexedDB only. Bump CACHE together with every ?v=N in index.html.
-const CACHE = 'margin-v3';
+const CACHE = 'margin-v4';
 const V = '?v=1';
 const SHELL = [
   './', './index.html', './manifest.json' + V, './styles.css' + V, './icons/icon.svg' + V, './icons/icon-192.png' + V, './icons/icon-512.png',
@@ -9,7 +9,7 @@ const SHELL = [
   './js/core/util.js', './js/core/defaults.js', './js/core/db.js', './js/core/sync.js', './js/core/fsrs.js', './js/core/packs.js',
   './js/core/engine.js', './js/core/game.js', './fonts/inter-var.woff2', './fonts/literata-var.woff2', './fonts/literata-var-italic.woff2', './js/core/queue.js', './js/core/plan.js', './js/core/grade.js', './js/core/ics.js',
   './js/core/gen/index.js', './js/core/gen/demo.js',
-  './js/views/today.js', './js/views/session.js', './js/views/courses.js', './js/views/course.js', './js/views/stats.js',
+  './js/views/today.js', './js/views/session.js', './js/views/courses.js', './js/views/course.js', './js/views/stats.js', './js/views/mock.js', './js/core/mock.js',
   './js/views/more.js', './js/views/onboard.js', './js/views/preview.js',
   './demo/demo.pack.json',
 ];

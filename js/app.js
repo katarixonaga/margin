@@ -15,10 +15,11 @@ import * as Stats from './views/stats.js';
 import * as More from './views/more.js';
 import * as Onboard from './views/onboard.js';
 import * as Preview from './views/preview.js';
+import * as Mock from './views/mock.js';
 
-const ROUTES = { today: Today, session: Session, courses: Courses, course: Course, stats: Stats, more: More, onboard: Onboard, preview: Preview };
+const ROUTES = { today: Today, session: Session, courses: Courses, course: Course, stats: Stats, more: More, onboard: Onboard, preview: Preview, mock: Mock };
 const NAV = [['today', 'Today', 'today'], ['courses', 'Courses', 'courses'], ['stats', 'Stats', 'chart'], ['more', 'More', 'more']];
-const FULL = new Set(['session', 'onboard']);
+const FULL = new Set(['session', 'onboard', 'mock']);
 
 let memo = null;
 
@@ -59,7 +60,7 @@ export function render() {
     const c = ctx();
     let { name, args } = parseRoute();
     const hasPacks = c.state.courses.length > 0;
-    if ((!c.s.onboarded || !hasPacks) && !['onboard', 'more', 'session', 'preview'].includes(name)) name = 'onboard';
+    if ((!c.s.onboarded || !hasPacks) && !['onboard', 'more', 'session', 'preview', 'mock'].includes(name)) name = 'onboard';
     const view = ROUTES[name] || Today;
     const full = FULL.has(name);
     document.body.classList.toggle('full', full);
@@ -102,7 +103,7 @@ async function boot() {
   }
   const link = await finishLinkSignIn().catch(e => ({ error: e.message }));
   // Never re-render under the user's thumbs in a session; the session view refreshes itself.
-  const inSession = () => parseRoute().name === 'session';
+  const inSession = () => ['session', 'mock'].includes(parseRoute().name);
   db.subscribe((reason) => { if (inSession() || reason === 'sync') { memo = null; return; } render(); writeSwSummary(); });
   onSync(() => { if (!syncState.busy && !inSession()) render(); else memo = null; });
   addEventListener('hashchange', async () => {

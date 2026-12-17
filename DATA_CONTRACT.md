@@ -18,7 +18,7 @@ Sync is last write wins on `updatedAt` per record. Deleting sets `deleted: true`
 | `pack` | `pack:<code>` | The whole pack file (see PACK_FORMAT.md) |
 | `course` | `course:<code>` | order, targetDate, booked, bookedDate, testsPassed, status (`active`, `sat`, `passed`, `failed`, `archived`), attempts[{date, result, grade}], estHoursOverride |
 | `session` | `session:<local stamp>:<device>` | start, end, kind (`block`, `minimum`, `extra`), planned {minutes, queue, segs, marginAtStart, course, unit}, answers[], done |
-| `mock` | `mock:<code>:<mockId>:<stamp>` | A sat mock with its answers and score (phase 6) |
+| `mock` | `mock:<start>:<device>` | One mock sitting: `{ course, mockId, title, source, start, startMs, minutes, itemIds, answers: [{ i, c, txt, pts, marked, g }], flagged, pausedMs, pausedAt, pauseUsed, submittedMs, phase: exam, marking, done or void, total, max, usedMin, end, voided }`. `end` stays empty until marking is done; only then do its items enter the schedule. A voided sitting counts for nothing. Sit a mock on one device: a sitting edited on two devices at once keeps only the later copy (last write wins per record) |
 | `pause` | `pause:<monday>` or `dayoff:<date>` | Pause week or single day off |
 | `err` | `err:<itemId>` | Leech remediation: type, note, remediatedAt. Answers before remediatedAt no longer count toward the leech rule |
 | `flag` | `flag:<itemId>` | Item report: kind, note, packVersion. A second report on the same item replaces the first |
